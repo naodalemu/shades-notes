@@ -9,7 +9,7 @@
         <div>
             <label class="text-sm font-medium text-gray-700">Last N days</label>
             <select name="days" class="mt-1 block w-full rounded-md border-2 border-gray-200 p-2">
-                <option value="">—</option>
+                <option value="">Choose days</option>
                 <option value="1" {{ request('days') == '1' ? 'selected' : '' }}>1 day</option>
                 <option value="7" {{ request('days') == '7' ? 'selected' : '' }}>7 days</option>
                 <option value="30" {{ request('days') == '30' ? 'selected' : '' }}>30 days</option>

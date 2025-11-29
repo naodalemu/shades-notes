@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignIdFor(User::class);
             $table->string("title");
-            $table->string("body");
+            $table->text("body");
             $table->timestamps();
         });
     }

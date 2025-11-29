@@ -17,9 +17,12 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('profile_word')->nullable();
+            $table->string('profile_style')->nullable()->default('thumbs');
             $table->string('lemon_squeezy_customer_id')->nullable();
             $table->string('lemon_squeezy_subscription_id')->nullable();
             $table->string('lemon_squeezy_license_key_id')->nullable();
+
             $table->rememberToken();
             $table->timestamps();
         });

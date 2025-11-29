@@ -1,3 +1,14 @@
+@php
+    $activeVariantId = $activeVariantId ?? null;
+
+    $isYearly = request('billing') === 'yearly';
+
+    $proMonthlyId = env('VARIANT_ID_PRO_MONTHLY');
+    $proYearlyId = env('VARIANT_ID_PRO_YEARLY');
+    $teamMonthlyId = env('VARIANT_ID_TEAM_MONTHLY');
+    $teamYearlyId = env('VARIANT_ID_TEAM_YEARLY');
+@endphp
+
 <x-dashboard-sidebar header="Choose a plan"
     description="Simple pricing for individuals and teams. Start with a free trial — no credit
                 card required.">
@@ -6,8 +17,14 @@
     <div class="flex items-center justify-center mb-6">
         <span class="text-sm text-gray-600 mr-4">Billing</span>
         <div class="inline-flex rounded-lg bg-gray-100 p-1">
-            <button class="px-3 py-1 rounded-md text-sm font-medium bg-white shadow-sm">Monthly</button>
-            <button class="px-3 py-1 rounded-md text-sm font-medium text-gray-600">Yearly (save 16%)</button>
+            <a href="{{ route('pricing', ['billing' => 'monthly']) }}"
+                class="px-3 py-1 rounded-md text-sm font-medium {{ !$isYearly ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:bg-gray-50' }}">
+                Monthly
+            </a>
+            <a href="{{ route('pricing', ['billing' => 'yearly']) }}"
+                class="px-3 py-1 rounded-md text-sm font-medium {{ $isYearly ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:bg-gray-50' }}">
+                Yearly (save 16%)
+            </a>
         </div>
     </div>
 
@@ -35,7 +52,8 @@
         </div>
 
         <!-- Pro -->
-        <div class="border-2 border-indigo-600 rounded-lg bg-white p-6 flex flex-col">
+        <div
+            class="border-2 {{ $activeVariantId == ($isYearly ? $proYearlyId : $proMonthlyId) ? 'border-indigo-800 shadow-xl' : 'border-indigo-600' }} rounded-lg bg-white p-6 flex flex-col">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-semibold text-gray-800">Pro</h3>
                 <span
@@ -44,8 +62,8 @@
             <p class="mt-2 text-sm text-gray-500">For power users — unlimited notes</p>
 
             <div class="mt-6">
-                <span class="text-4xl font-extrabold text-gray-900">$5.99</span>
-                <span class="text-sm text-gray-500">/ month</span>
+                <span class="text-4xl font-extrabold text-gray-900">{{ $isYearly ? '$59.99' : '$5.99' }}</span>
+                <span class="text-sm text-gray-500">/ {{ $isYearly ? 'year' : 'month' }}</span>
             </div>
 
             <ul class="mt-6 space-y-2 text-sm text-gray-600 flex-1">
@@ -56,24 +74,38 @@
                 <li>Priority email support</li>
             </ul>
 
-            <form action="{{ route('lemon.subscribe', ['variantId' => env('VARIANT_ID_PRO_MONTHLY')]) }}" method="get"
-                class="mt-6">
+            @php
+                $currentProId = $isYearly ? $proYearlyId : $proMonthlyId;
+                $isProSubscribed = $activeVariantId == $currentProId;
+            @endphp
+
+            <form action="{{ route('lemon.subscribe', ['variantId' => $currentProId]) }}" method="get" class="mt-6">
                 @csrf
-                <input type="hidden" name="plan" value="pro_monthly">
-                <button type="submit"
-                    class="w-full inline-flex justify-center items-center px-4 py-2 bg-indigo-600 text-white rounded-md shadow hover:bg-indigo-700 cursor-pointer">$5.99
-                    / month</button>
+                <input type="hidden" name="plan" value="{{ $isYearly ? 'pro_yearly' : 'pro_monthly' }}">
+
+                @if ($isProSubscribed)
+                    <button type="button"
+                        class="w-full inline-flex justify-center items-center px-4 py-2 bg-black text-white rounded-md shadow cursor-default">
+                        SUBSCRIBED
+                    </button>
+                @else
+                    <button type="submit"
+                        class="w-full inline-flex justify-center items-center px-4 py-2 bg-indigo-600 text-white rounded-md shadow hover:bg-indigo-700 cursor-pointer">
+                        {{ $isYearly ? '$59.99 / year' : '$5.99 / month' }}
+                    </button>
+                @endif
             </form>
         </div>
 
         <!-- Team -->
-        <div class="border rounded-lg bg-white p-6 flex flex-col">
+        <div
+            class="border {{ $activeVariantId == ($isYearly ? $teamYearlyId : $teamMonthlyId) ? 'border-indigo-800 shadow-xl' : 'border-gray-200' }} rounded-lg bg-white p-6 flex flex-col">
             <h3 class="text-lg font-semibold text-gray-800">Team</h3>
             <p class="mt-2 text-sm text-gray-500">Collaboration for small teams</p>
 
             <div class="mt-6">
-                <span class="text-3xl font-extrabold text-gray-900">$9.99</span>
-                <span class="text-sm text-gray-500">/ month per seat</span>
+                <span class="text-3xl font-extrabold text-gray-900">{{ $isYearly ? '$99.99' : '$9.99' }}</span>
+                <span class="text-sm text-gray-500">/ {{ $isYearly ? 'year' : 'month' }} per seat</span>
             </div>
 
             <ul class="mt-6 space-y-2 text-sm text-gray-600 flex-1">
@@ -84,14 +116,28 @@
                 <li>SSO (coming soon)</li>
             </ul>
 
-            <form action="{{ route('lemon.subscribe', ['variantId' => env('VARIANT_ID_TEAM_MONTHLY')]) }}"
-                method="get" class="mt-6">
+            @php
+                $currentTeamId = $isYearly ? $teamYearlyId : $teamMonthlyId;
+                $isTeamSubscribed = $activeVariantId == $currentTeamId;
+            @endphp
+
+            <form action="{{ route('lemon.subscribe', ['variantId' => $currentTeamId]) }}" method="get"
+                class="mt-6">
                 @csrf
-                <input type="hidden" name="plan" value="team_monthly">
-                <button type="submit"
-                    class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-200 rounded-md hover:bg-gray-50 cursor-pointer">$9.99
-                    / month</button>
-            </form> 
+                <input type="hidden" name="plan" value="{{ $isYearly ? 'team_yearly' : 'team_monthly' }}">
+
+                @if ($isTeamSubscribed)
+                    <button type="button"
+                        class="w-full inline-flex justify-center items-center px-4 py-2 bg-black text-white rounded-md shadow cursor-default">
+                        SUBSCRIBED
+                    </button>
+                @else
+                    <button type="submit"
+                        class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-200 rounded-md hover:bg-gray-50 cursor-pointer">
+                        {{ $isYearly ? '$99.99 / year' : '$9.99 / month' }}
+                    </button>
+                @endif
+            </form>
         </div>
     </section>
 
@@ -100,8 +146,8 @@
         @if (Auth::user()->subscribed('default'))
             <div class="mb-8 max-w-4xl mx-auto">
                 <div
-                    class="flex items-center gap-4 bg-gradient-to-r from-indigo-50 via-white to-indigo-50 border border-indigo-200 p-4 rounded-lg shadow-sm">
-                    <div class="flex-shrink-0">
+                    class="flex items-center gap-4 bg-linear-to-r from-indigo-50 via-white to-indigo-50 border border-indigo-200 p-4 rounded-lg shadow-sm">
+                    <div class="shrink-0">
                         <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                             aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
@@ -112,7 +158,7 @@
                         <p class="mt-1 text-sm text-indigo-600">Thank you, your subscription is active. Manage billing or
                             update your plan below.</p>
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                         <a href="{{ auth()->user()->customerPortalUrl() }}" target="_blank"
                             class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-indigo-100 text-indigo-700 rounded-full font-medium shadow-sm hover:shadow-md transition">
                             Manage Billing & Subscription

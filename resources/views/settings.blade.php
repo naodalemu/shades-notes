@@ -18,7 +18,7 @@
         $blurClass = $canAccess ? '' : ' relative group';
     @endphp
 
-    <form action="{{ route('settings.update') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <form action="{{ route('settings.update') }}" method="POST" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         @csrf
         @method('PUT')
 
@@ -64,7 +64,7 @@
         <div class="bg-white p-6 rounded-lg shadow {{ $blurClass }}">
             <div class="flex items-start relative">
                 <h2 class="text-lg font-semibold mb-4">Avatar playground</h2>
-                <p class="absolute bg-gradient-to-br from-blue-600 to-sky-400 px-2 pb-0.5 text-white text-xs rounded-sm right-0">Pro</p>
+                <p class="absolute bg-linear-to-br from-blue-600 to-sky-400 px-2 pb-0.5 text-white text-xs rounded-sm right-0">Pro</p>
             </div>
 
             <div class="flex flex-col md:flex-row md:items-start gap-4">
@@ -101,7 +101,7 @@
                             src="{{ 'https://api.dicebear.com/9.x/' . urlencode(old('profile_word', $user->profile_style)) . '/svg?seed=' . urlencode(old('profile_word', $user->profile_word ?? ($user->name ?? 'user'))) }}"
                             alt="avatar preview" class="w-full h-auto">
                     </div>
-                    <p class="mt-2 text-xs text-gray-500">Dicebear identicon (live)</p>
+                    <p class="mt-2 text-xs text-gray-500">Dicebear icon (live)</p>
                 </div>
             </div>
 
@@ -116,7 +116,7 @@
                             class="mt-1 block w-full rounded-md border-2 border-gray-200 p-2">
                             @foreach ($styles as $st)
                                 <option value="{{ $st }}"
-                                    {{ old('profile_style', $user->profile_style ?? 'identicon') === $st ? 'selected' : '' }}>
+                                    {{ old('profile_style', $user->profile_style ?? 'thumbs') === $st ? 'selected' : '' }}>
                                     {{ $st }}</option>
                             @endforeach
                         </select>
@@ -161,7 +161,7 @@
 
             function updatePreview(seed) {
                 const styleEl = document.getElementById('profile_style_select');
-                const style = styleEl ? styleEl.value : 'identicon';
+                const style = styleEl ? styleEl.value : 'thumbs';
                 const url = 'https://api.dicebear.com/9.x/' + encodeURIComponent(style) + '/svg?seed=' +
                     encodeURIComponent(seed);
                 preview.src = url;

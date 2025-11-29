@@ -17,7 +17,7 @@ class SettingsController extends Controller
     protected function styles(): array
     {
         return [
-            'identicon','bottts','pixel-art','adventurer','micah','avataaars',
+            'thumbs','identicon','bottts','pixel-art','adventurer','micah','avataaars',
             'adventurer','adventurer-neutral','avataaars-neutral','big-ears','big-ears-neutral',
             'big-smile','croodles','croodles-neutral','dylan','fun-emoji','glass','icons','initials','lorelei','lorelei-neutral'
         ];
