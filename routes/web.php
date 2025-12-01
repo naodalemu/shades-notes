@@ -19,6 +19,7 @@ Route::get('/search', [NoteController::class, 'search'])->middleware('auth')->na
 Route::resource('note', NoteController::class)->middleware('auth');
 
 Route::get('/teams', [TeamController::class, 'index'])->middleware('auth')->name('teams.index');
+Route::resource('team', TeamController::class)->except("index")->middleware("auth");
 
 Route::view("register", "auth.register");
 Route::view("login", "auth.login");
