@@ -87,7 +87,7 @@
                     Subscription
                 </a>
 
-                <a href="{{ isSubscriber() ? route('notes.search') : route('pricing') }}"
+                <a href="{{ route('notes.search') }}"
                     class="{{ $isSearch ? 'flex items-center px-3 py-2 rounded-md text-sm font-medium text-indigo-700 bg-indigo-50 relative' : 'flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 relative' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                         stroke="currentColor"
@@ -103,7 +103,7 @@
                     </p>
                 </a>
 
-                <a href="{{ isSubscribedToTeam() ? route('teams.index') : route('pricing') }}"
+                <a href="{{ route('teams.index') }}"
                     class="{{ $isTeams ? 'flex items-center px-3 py-2 rounded-md text-sm font-medium text-indigo-700 bg-indigo-50 relative' : 'flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 relative' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                         stroke="currentColor" class="size-5 mr-3 {{ $isTeams ? 'text-indigo-600' : 'text-gray-400' }}">

@@ -13,6 +13,11 @@
     description="Simple pricing for individuals and teams. Start with a free trial — no credit
                 card required.">
 
+    @if (session('error'))
+        <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded">{{ session('error') }}
+        </div>
+    @endif
+
     <!-- Billing toggle (visual only) -->
     <div class="flex items-center justify-center mb-6">
         <span class="text-sm text-gray-600 mr-4">Billing</span>

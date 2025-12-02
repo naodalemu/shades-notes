@@ -56,8 +56,12 @@ class User extends Authenticatable
         return $this->hasMany(Note::class);
     }
 
-    public function team(): BelongsToMany {
+    public function teams(): BelongsToMany {
         return $this->belongsToMany(Team::class)->withTimestamps();
+    }
+
+    public function ownedTeams(): HasMany {
+        return $this->hasMany(Team::class, "owner_user_id");
     }
 
     public function isProOrHigher() {
@@ -68,6 +72,17 @@ class User extends Authenticatable
         
         return $user->subscription()->hasProduct("708244");
     }
+
+    public function isTeam() {
+        $user = Auth::user();
+        if ($user->subscribedToVariant(env('VARIANT_ID_TEAM_MONTHLY')) || $user->subscribedToVariant(env('VARIANT_ID_TEAM_YEARLY'))) {
+            return $user->subscription()->hasProduct("708244");
+        }
+        
+        return false;
+    }
+
+
 
     public function hasReachedNoteLimit() {
        return count(Note::where('user_id', Auth::user()->id)->get()) >= 5;

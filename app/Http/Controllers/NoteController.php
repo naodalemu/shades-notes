@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Note;
+use App\Models\Team;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\VarDumper\Caster\RedisCaster;
 
@@ -15,13 +17,26 @@ class NoteController extends Controller
      */
     public function index()
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
-        $notes = $user
-            ? Note::where('user_id', $user->id)->orderBy('created_at', 'desc')->get()
-            : Note::orderBy('created_at', 'desc')->get();
+        $personalNotes = $user->notes()->orderBy("created_at", "desc")->get();
+        $teamsId = $user->teams->pluck('id');
 
-        return view('notes.index', compact('notes'));
+        $sharedNotes = collect();
+
+        if ($teamsId->isNotEmpty()) {
+            $sharedNotes = Note::whereHas("teams", function ($query) use ($teamsId) {
+                $query->whereIn("team_id", $teamsId);
+            })->whereNotIn("id", $personalNotes->pluck("id"))->get();
+        }
+
+        $allNotes = $personalNotes->merge($sharedNotes);
+
+        $soretedNotes = $allNotes->sortByDesc("created_at");
+
+        $teams = $user->teams;
+
+        return view('notes.index', ['notes' => $soretedNotes, 'teams' => $teams]);
     }
 
     /**
@@ -33,7 +48,9 @@ class NoteController extends Controller
             return redirect()->route("notes.index")->with("error", "You have reached your 5-note limit. Please upgrade to Pro for unlimited notes.");
         }
 
-        return view('notes.create');
+        $teams = auth()->user()->teams;
+
+        return view('notes.create', compact("teams"));
     }
 
     /**
@@ -47,10 +64,18 @@ class NoteController extends Controller
         ]);
 
         $data['user_id'] = auth()->id() ?? null;
+        $teamToShareTo = $request["team-to-share-to"] ?? null;
 
-        Note::create($data);
+        $note = Note::create($data);
+        $successMessage = 'Note created';
 
-        return redirect()->route('notes.index')->with('success', 'Note created');
+        if ($teamToShareTo) {
+            Note::attachNoteToTeam($note, $teamToShareTo);
+
+            $successMessage = "Note created and shared successfully";
+        }
+
+        return redirect()->route('notes.index')->with('success', $successMessage);
     }
 
     /**
@@ -95,7 +120,7 @@ class NoteController extends Controller
             return redirect()->route('notes.index')->with('success', 'Note deleted');
         }
 
-        return redirect()->route('notes.index')->with('error', 'Not authorized');
+        return redirect()->route('notes.index')->with('error', 'Not authorized, you can not delete a note that does not belong to you!');
     }
 
     /**
@@ -103,6 +128,7 @@ class NoteController extends Controller
      */
     public function search(Request $request)
     {
+        // --- 1. Validation ---
         $request->validate([
             'q'    => 'nullable|string|max:255',
             'days' => 'nullable|integer|min:0|max:3650',
@@ -110,39 +136,73 @@ class NoteController extends Controller
             'to'   => 'nullable|date',
         ]);
 
-        $userId = auth()->id();
+        $user = Auth::user();
+        $userId = $user->id;
+        $teamIds = $user->teams->pluck('id');
 
-        $query = Note::query()->where('user_id', $userId);
+        // --- 2. Base Query: Define Access Permissions (The Core Fix) ---
+        // Start with the Note model query builder.
+        $notesQuery = Note::query();
 
-        // full-text like search on title/body
+        // The user can see a note if:
+        $notesQuery->where(function ($query) use ($userId, $teamIds) {
+            // 1. The user owns the note (Personal Notes)
+            $query->where('user_id', $userId);
+
+            // OR
+            // 2. The note is shared with a team the user belongs to (Shared Notes)
+            if ($teamIds->isNotEmpty()) {
+                $query->orWhereHas('teams', function ($q) use ($teamIds) {
+                    // Check if the note is attached to any of the user's teams
+                    $q->whereIn('team_id', $teamIds);
+                });
+            }
+        });
+
+        // --- 3. Apply Dynamic Filters (Applied to the entire result set) ---
+
+        // Full-text like search on title/body
         if ($q = $request->input('q')) {
-            $query->where(function ($q2) use ($q) {
+            $notesQuery->where(function ($q2) use ($q) {
                 $q2->where('title', 'like', "%{$q}%")
                     ->orWhere('body', 'like', "%{$q}%");
             });
         }
 
-        // last N days filter
+        // Last N days filter
         if ($days = $request->input('days')) {
-            $query->where('created_at', '>=', Carbon::now()->subDays((int) $days));
+            $notesQuery->where('created_at', '>=', Carbon::now()->subDays((int) $days));
         }
 
-        // explicit date range overrides days if provided
+        // Explicit date range
         if ($request->filled('from') || $request->filled('to')) {
             $from = $request->filled('from') ? Carbon::parse($request->input('from'))->startOfDay() : null;
             $to   = $request->filled('to')   ? Carbon::parse($request->input('to'))->endOfDay()   : null;
 
             if ($from && $to) {
-                $query->whereBetween('created_at', [$from, $to]);
+                $notesQuery->whereBetween('created_at', [$from, $to]);
             } elseif ($from) {
-                $query->where('created_at', '>=', $from);
+                $notesQuery->where('created_at', '>=', $from);
             } elseif ($to) {
-                $query->where('created_at', '<=', $to);
+                $notesQuery->where('created_at', '<=', $to);
             }
         }
 
-        $notes = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+        // --- 4. Final Execution and Pagination ---
+        $notes = $notesQuery
+            ->orderBy("created_at", "desc")
+            ->paginate(15)
+            ->withQueryString();
 
         return view('notes.search', compact('notes'));
+    }
+
+    public function shareNote(string $noteId, string $teamId)
+    {
+        $note = Note::findOrFail($noteId);
+
+        Note::attachNoteToTeam($note, $teamId);
+
+        return redirect()->route('notes.index')->with("success", "Note shared successfully");
     }
 }

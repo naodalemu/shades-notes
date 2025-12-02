@@ -15,11 +15,15 @@ Route::get('settings', [SettingsController::class, 'edit'])->middleware('auth')-
 Route::put('settings', [SettingsController::class, 'update'])->middleware('auth')->name('settings.update');
 
 Route::get('/notes', [NoteController::class, 'index'])->middleware('auth')->name('notes.index');
-Route::get('/search', [NoteController::class, 'search'])->middleware('auth')->name('notes.search');
-Route::resource('note', NoteController::class)->middleware('auth');
+Route::get('/search', [NoteController::class, 'search'])->middleware(['auth', 'proSub'])->name('notes.search');
+Route::post('/share-note/{noteId}/{teamId}', [NoteController::class, 'shareNote'])->middleware(['auth', 'teamSub'])->name('notes.share');
+Route::resource('note', NoteController::class)->except("index")->middleware('auth');
 
 Route::get('/teams', [TeamController::class, 'index'])->middleware('auth')->name('teams.index');
-Route::resource('team', TeamController::class)->except("index")->middleware("auth");
+Route::get('/invite/{teamId}', [TeamController::class, 'invite'])->middleware('auth')->name('teams.invite');
+Route::post('/teams/{team}/leave', [TeamController::class, 'leave'])->middleware('auth')->name('teams.leave');
+Route::delete('/teams/{team}/member/{memberId}', [TeamController::class, 'removeUserFromTeam'])->middleware('auth')->name('team.remove-member');
+Route::resource('team', TeamController::class)->except("index")->middleware(["auth", "teamSub"]);
 
 Route::view("register", "auth.register");
 Route::view("login", "auth.login");

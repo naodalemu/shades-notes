@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\IsUserPro;
+use App\Http\Middleware\IsUserTeam;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [
             'lemon-squeezy/*',
+        ]);
+
+        $middleware->alias([
+            'proSub' => IsUserPro::class,
+            'teamSub' => IsUserTeam::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

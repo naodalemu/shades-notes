@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Team;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,7 +17,7 @@ class TeamController extends Controller
         $user = Auth::user();
 
         // `team` relationship is a BelongsTo; access as property to get the model (or null).
-        $teams = $user->team;
+        $teams = $user->teams;
 
         return view('team.index', compact('teams'));
     }
@@ -38,14 +39,19 @@ class TeamController extends Controller
             "name" => "required"
         ]);
 
+        $user = Auth::user();
+
         $teamData = [
             "name" => $validatedData["name"],
-            "rules" => $request["rules"]
+            "rules" => $request["rules"],
+            "owner_user_id" => $user->id,
         ];
 
         $team = Team::create($teamData);
 
-        return redirect()->route("teams.index")->with("success", "Team successfully created, add members to it or invite them via link!");
+        $team->users()->attach($user->id);
+
+        return redirect()->route("teams.index")->with("success", "Team successfully created, Add members to it or invite them via link!");
     }
 
     /**
@@ -53,7 +59,16 @@ class TeamController extends Controller
      */
     public function show(Team $team)
     {
-        //
+        $user = Auth::user();
+        // dd($team->users->id);
+
+        if (! $team->users->contains($user)) {
+            return redirect()->route("teams.index")->with("error", "You don't belong to that team!");
+        }
+
+        $team->load(['users', 'owner', 'notes.user']);
+
+        return view("team.show", compact("team"));
     }
 
     /**
@@ -80,7 +95,50 @@ class TeamController extends Controller
         //
     }
 
-    public function invite(Request $request, string $id) {
-        $team = Team::findOrFail($id);
+    public function invite(string $teamId)
+    {
+        $user = Auth::user();
+
+        $user->teams()->syncWithoutDetaching([$teamId]);
+
+        $team = Team::findOrFail($teamId);
+
+        $welcome = "Welcome to \"" . $team->name . "\" team!";
+
+        return redirect()->route("teams.index")->with("success", $welcome);
+    }
+
+    public function leave(Team $team)
+    {
+        $user = Auth::user();
+
+        if ($team->owner_user_id === $user->id) {
+            return back()->with('error', 'You must transfer ownership or delete the team before leaving.');
+        }
+
+        $team->users()->detach($user->id);
+
+        $goodbye = "You have successfully left the team '{$team->name}'.";
+
+        return redirect()->route("teams.index")->with("success", $goodbye);
+    }
+
+    public function removeUserFromTeam(Team $team, string $memberId)
+    {
+        $user = Auth::user();
+
+        $member = User::findOrFail($memberId);
+
+        if ($team->owner_user_id !== $user->id) {
+            return back()->with('error', 'You are not authorized to remove members from this team.');
+        }
+
+        if ($member->id === $team->owner->id) {
+            return back()->with('error', 'The team owner cannot be removed. Ownership must be transferred first.');
+        }
+
+        $team->users()->detach($member->id);
+
+        return back()->with('success', "Member {$member->name} has been successfully removed from the team.");
     }
 }

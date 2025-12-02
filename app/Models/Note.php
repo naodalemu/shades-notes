@@ -19,11 +19,20 @@ class Note extends Model
         'user_id',
     ];
 
-    public function user() : BelongsTo {
+    public function user(): BelongsTo
+    {
         return $this->belongsTo(User::class);
     }
 
-    public function teams() : BelongsToMany {
+    public function teams(): BelongsToMany
+    {
         return $this->belongsToMany(Team::class)->withTimestamps();
+    }
+
+    protected function attachNoteToTeam(Note $note, string $teamId): bool
+    {
+        $note->teams()->syncWithoutDetaching([$teamId]);
+
+        return true;
     }
 }
