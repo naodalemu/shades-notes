@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TeamController;
 
-Route::view("/", "welcome");
+Route::view("/", "welcome")->name("landing");
 
 Route::get('dashboard', [DashboardController::class, "show"])->middleware("auth")->name("dashboard");
 Route::get("pricing", [DashboardController::class, "buy"])->middleware("auth")->name("pricing");

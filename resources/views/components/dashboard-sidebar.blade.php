@@ -27,7 +27,7 @@
 <x-layout>
     <div class="min-h-screen flex bg-gray-100">
         <!-- Sidebar -->
-        <aside class="hidden md:flex md:flex-col w-64 bg-white border-r">
+        <aside class="hidden md:flex md:flex-col w-64 bg-white border-r sticky top-0 h-screen overflow-y-auto">
             <div class="px-6 py-4 border-b">
                 <a href="/" class="text-lg font-semibold text-indigo-600">Shades of Notes</a>
             </div>
