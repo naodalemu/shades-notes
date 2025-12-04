@@ -1,25 +1,38 @@
-<x-dashboard-sidebar header="Edit Note" description="Edit the mark of existance you created">
-    <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow">
-        <h1 class="text-xl font-semibold mb-4">Edit Note</h1>
-
-        <form action="{{ route('note.update', $note->id) }}" method="POST">
+<x-dashboard-sidebar header="Edit Note" description="Make changes to this note and click save to save and exit!">
+    <div class="max-w-4xl mx-auto flex flex-col">
+        <form action="{{ route('note.update', $note->id) }}" method="POST" class="h-full flex flex-col">
             @csrf
             @method('PUT')
-
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Title</label>
-                <input name="title" class="mt-1 block w-full rounded-md border-2 border-gray-200 p-2"
-                    value="{{ old('title', $note->title) }}" required>
+            
+            <!-- Toolbar / Header -->
+            <div class="flex items-center justify-between py-4 mb-6 border-b border-gray-100">
+                <a href="{{ route('notes.index') }}" class="flex items-center gap-2 text-gray-400 hover:text-gray-600">
+                    <span class="transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    </span>
+                    <span class="text-sm font-medium">Back to Notes</span>
+                </a>
+                <div class="flex items-center gap-3">
+                    <button class="px-5 py-2 bg-indigo-600 text-white text-sm font-medium rounded-full hover:bg-indigo-500 transition shadow-sm cursor-pointer">Save Changes</button>
+                </div>
             </div>
 
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Body</label>
-                <textarea name="body" rows="6" class="mt-1 block w-full rounded-md border-2 border-gray-200 p-2">{{ old('body', $note->body) }}</textarea>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button class="px-4 py-2 bg-indigo-600 text-white rounded">Save</button>
-                <a href="{{ route('notes.index') }}" class="text-sm text-gray-600">Cancel</a>
+            <!-- Editor Area -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 md:p-12 overflow-y-auto">
+                <div class="max-w-3xl mx-auto space-y-3">
+                    <input 
+                        name="title" 
+                        class="w-full text-4xl font-bold text-gray-900 placeholder-gray-300 focus:ring-0 pb-3 bg-transparent leading-relaxed outline-none" 
+                        placeholder="Untitled Note"
+                        value="{{ old('title', $note->title) }}" 
+                        required
+                    >
+                    <textarea 
+                        name="body" 
+                        class="w-full h-[calc(100vh-310px)] resize-none text-lg text-gray-600 placeholder-gray-300 border-none focus:ring-0 p-0 bg-transparent leading-relaxed outline-none" 
+                        placeholder="Start writing..."
+                    >{{ old('body', $note->body) }}</textarea>
+                </div>
             </div>
         </form>
     </div>

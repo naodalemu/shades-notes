@@ -29,7 +29,7 @@
         <!-- Sidebar -->
         <aside class="hidden md:flex md:flex-col w-64 bg-white border-r">
             <div class="px-6 py-4 border-b">
-                <a href="/dashboard" class="text-lg font-semibold text-indigo-600">Shades of Notes</a>
+                <a href="/" class="text-lg font-semibold text-indigo-600">Shades of Notes</a>
             </div>
 
             <nav class="flex-1 px-4 py-6 space-y-2">
