@@ -36,14 +36,15 @@ class TeamController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            "name" => "required"
+            'name' => 'required|string|max:255',
+            'rules' => 'nullable|string',
         ]);
 
         $user = Auth::user();
 
         $teamData = [
             "name" => $validatedData["name"],
-            "rules" => $request["rules"],
+            "rules" => $validatedData["rules"],
             "owner_user_id" => $user->id,
         ];
 
@@ -60,7 +61,6 @@ class TeamController extends Controller
     public function show(Team $team)
     {
         $user = Auth::user();
-        // dd($team->users->id);
 
         if (! $team->users->contains($user)) {
             return redirect()->route("teams.index")->with("error", "You don't belong to that team!");
@@ -76,7 +76,13 @@ class TeamController extends Controller
      */
     public function edit(Team $team)
     {
-        //
+        $user = Auth::user();
+
+        if ($team->owner->id !== $user->id) {
+            return back()->with("error", "Only owners can edit a team!");
+        }
+
+        return view("team.edit", compact('team'));
     }
 
     /**
@@ -84,7 +90,14 @@ class TeamController extends Controller
      */
     public function update(Request $request, Team $team)
     {
-        //
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'rules' => 'nullable|string',
+        ]);
+
+        $team->update($data);
+
+        return redirect()->route('team.show', $team->id)->with('success', 'Team updated');
     }
 
     /**
@@ -92,7 +105,14 @@ class TeamController extends Controller
      */
     public function destroy(Team $team)
     {
-        //
+        $user = Auth::user();
+        
+        if ($team->owner->id !== $user->id) {
+            return back()->with("error", "Only owners can delete a team!");
+        }
+        
+        $team->delete();
+        return redirect()->route('teams.index')->with('success', 'Team deleted');
     }
 
     public function invite(string $teamId)
